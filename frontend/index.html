@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OptiSim-Lab v3.1</title>
+<style>
+:root{--bg:#0b0f17;--panel:#121a27;--panel2:#18222f;--line:#243245;--fg:#e6edf6;--mut:#8ca0b8;--acc:#4cc9f0;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--fg);font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:grid;grid-template-columns:310px 1fr;grid-template-rows:auto 1fr;height:100vh}
+header{grid-column:1/3;display:flex;align-items:center;gap:12px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:15px;margin:0;font-weight:650;letter-spacing:.2px}header h1 span{color:var(--acc)}
+.badge{padding:2px 9px;border-radius:99px;font-size:11px;border:1px solid var(--line);color:var(--mut)}
+.badge.on{color:var(--ok);border-color:#1f6b3f}.badge.off{color:var(--warn);border-color:#7a5a12}
+#panel{overflow:auto;padding:10px;background:var(--panel);border-right:1px solid var(--line)}
+fieldset{border:1px solid var(--line);border-radius:8px;margin:0 0 10px;padding:8px 10px}
+legend{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.8px;padding:0 4px}
+label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:5px 0;color:var(--mut)}
+select,input[type=text],input[type=number]{background:var(--panel2);border:1px solid var(--line);color:var(--fg);border-radius:6px;padding:4px 6px;font:inherit;min-width:0}
+input[type=text]{width:100%}input[type=range]{flex:1;accent-color:var(--acc)}
+.row{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center}
+button{background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 10px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--acc)}button.primary{background:#0e4a63;border-color:#1b7ea4}button:disabled{opacity:.45;cursor:not-allowed}
+select:disabled,input:disabled{opacity:.45;cursor:not-allowed}
+.chk{justify-content:flex-start;color:var(--fg)}
+main{display:grid;grid-template-columns:1fr 330px;grid-template-rows:1fr 195px;gap:8px;padding:8px;min-height:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;position:relative;overflow:hidden;min-height:0}
+#stage{grid-row:1;grid-column:1}
+#landscape-canvas,#landscape-3d{position:absolute;inset:0;width:100%;height:100%;display:block}
+#landscape-3d{display:none}
+.tabs{position:absolute;top:8px;left:8px;display:flex;gap:4px;z-index:3}
+.tabs button{padding:3px 10px;background:#0b0f17cc}.tabs button.sel{border-color:var(--acc);color:var(--acc)}
+.conv-tools{position:absolute;top:6px;right:8px;display:flex;gap:4px;z-index:3}
+.conv-tools button{padding:2px 8px;font-size:11px;background:#0b0f17cc}
+#note{position:absolute;bottom:8px;left:10px;color:var(--mut);font-size:11px;z-index:3;text-shadow:0 1px 2px #000}
+#hud{grid-row:1;grid-column:2;padding:10px;overflow:auto}
+#hud h3{margin:0 0 6px;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px;font-weight:600}
+.kv{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-variant-numeric:tabular-nums}
+.kv span:nth-child(odd){color:var(--mut)}
+#status{margin:8px 0;padding:6px 8px;border-radius:6px;background:var(--panel2);border-left:3px solid var(--mut)}
+#status.ok{border-color:var(--ok)}#status.warn{border-color:var(--warn)}#status.bad{border-color:var(--bad)}
+#cp-list,#history-list{max-height:130px;overflow:auto;font-size:12px;color:var(--mut)}
+#history-list{margin-top:6px;display:flex;flex-direction:column;gap:4px}
+.hist-item{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:3px 6px;border-radius:5px;background:var(--panel2);font-size:11px}
+.hist-item button{padding:2px 6px;font-size:11px}
+#convwrap{grid-row:2;grid-column:1/3}#convergence-canvas{position:absolute;inset:0;width:100%;height:100%}
+a{color:var(--acc)}#link{word-break:break-all;font-size:11px;margin-top:6px}
+@media(max-width:900px){body{grid-template-columns:1fr;height:auto}main{grid-template-columns:1fr;grid-template-rows:60vh auto 195px}#stage,#hud,#convwrap{grid-column:1}#hud{grid-row:2}#convwrap{grid-row:3}header{grid-column:1}}
+</style>
+</head>
+<body>
+<header>
+  <h1>OptiSim-<span>Lab</span> v3.1</h1>
+  <span id="backend-badge" class="badge off">backend: checking…</span>
+  <span class="badge" id="mode-badge">offline JS engine</span>
+  <span style="flex:1"></span>
+  <label style="margin:0">API <input id="api-base" type="text" style="width:210px" placeholder="http://localhost:8000"></label>
+</header>
+
+<aside id="panel">
+  <fieldset><legend>Potential surface</legend>
+    <label>Preset <select id="select-surface"></select></label>
+    <input id="formula-input" type="text" placeholder="custom: 0.5*(x**2-1)**2 + 0.5*y**2" spellcheck="false">
+    <div class="row"><button id="btn-compile">Compile formula</button></div>
+    <div class="row">
+      <select id="select-pinn-task" style="flex:1">
+        <option value="harmonic">PINN: Harmonic</option>
+        <option value="burgers">PINN: 1D Burgers</option>
+        <option value="regression">MLP: Regression</option>
+      </select>
+      <button id="btn-pinn" title="Train a PyTorch PINN/MLP and view its 2D filter-normalised loss landscape">PINN slice</button>
+    </div>
+    <div id="formula-msg" style="color:var(--mut);font-size:11px;margin-top:4px"></div>
+  </fieldset>
+  <fieldset><legend>Algorithm</legend>
+    <label>Method <select id="select-algo"></select></label>
+    <label>Integrator <select id="select-integrator"></select></label>
+    <label>Step / lr <input id="p-lr" type="range" min="-3.5" max="0.3" step="0.05" value="-1.3"><output id="o-lr" style="width:52px;text-align:right"></output></label>
+    <label>Temperature <input id="p-temp" type="range" min="-3" max="0.5" step="0.05" value="-1.3"><output id="o-temp" style="width:52px;text-align:right"></output></label>
+    <label>Particles <input id="p-n" type="number" min="1" max="10000" value="1" style="width:80px"></label>
+    <label>Steps / frame <input id="p-spf" type="number" min="1" max="50" value="1" style="width:80px"></label>
+    <label>Seed <input id="p-seed" type="number" value="0" style="width:80px"></label>
+  </fieldset>
+  <fieldset><legend>Overlays</legend>
+    <label class="chk"><input type="checkbox" id="ov-crit" checked>&nbsp;Critical points</label>
+    <label class="chk"><input type="checkbox" id="ov-hess" checked>&nbsp;Hessian eigen-ellipse</label>
+    <label class="chk"><input type="checkbox" id="ov-kde" checked>&nbsp;KDE density (≥64 particles)</label>
+    <label class="chk"><input type="checkbox" id="ov-basin">&nbsp;Basin of attraction</label>
+    <label class="chk"><input type="checkbox" id="ov-fd">&nbsp;Show FD error (h=1e-5 vs autodiff)</label>
+  </fieldset>
+  <fieldset><legend>Run &amp; History</legend>
+    <div class="row"><button id="btn-run" class="primary">▶ Start</button><button id="btn-step">Step</button><button id="btn-reset">Reset</button></div>
+    <div class="row"><button id="btn-save">Save run</button><button id="btn-resume">Resume ckpt</button><button id="btn-csv">CSV</button></div>
+    <label>Seeds <input id="p-seeds" type="number" min="2" max="50" value="10" style="width:70px"><button id="btn-multi">Multi-seed CI</button></label>
+    <div id="link"></div>
+    <div class="row"><button id="btn-history" style="width:100%">Load recent runs</button></div>
+    <div id="history-list"></div>
+  </fieldset>
+</aside>
+
+<main>
+  <div class="card" id="stage">
+    <div class="tabs"><button id="tab2d" class="sel">2D</button><button id="tab3d">3D</button></div>
+    <canvas id="landscape-canvas"></canvas><div id="landscape-3d"></div>
+    <div id="note"></div>
+  </div>
+  <div class="card" id="hud">
+    <h3>Telemetry</h3>
+    <div class="kv" id="kv"></div>
+    <div id="status">idle</div>
+    <h3>Critical points</h3>
+    <div id="cp-list">–</div>
+  </div>
+  <div class="card" id="convwrap">
+    <div class="conv-tools"><button id="btn-scale">Scale: Log</button></div>
+    <canvas id="convergence-canvas"></canvas>
+  </div>
+</main>
+
+<script>
+"use strict";
+/* =====================================================================================
+   OptiSim-Lab v3.1 front-end.
+   - Backend mode: surfaces, autodiff, optimisers, ensembles, analysis, persistence via FastAPI.
+   - Offline mode: JS fallback engine (central finite differences h=1e-5, SGD/Momentum/Adam/RK4 ball/SGLD).
+   ===================================================================================== */
+const $ = id => document.getElementById(id);
+const PRESETS = {
+  double_well:{label:"Double well",formula:"0.25*(x**2-1)**2 + 0.5*y**2",domain:[-2.5,2.5,-2,2],f:(x,y)=>0.25*(x*x-1)**2+0.5*y*y},
+  rosenbrock:{label:"Rosenbrock valley",formula:"0.1*((1-x)**2 + 10*(y-x**2)**2)",domain:[-2,2,-1,3],f:(x,y)=>0.1*((1-x)**2+10*(y-x*x)**2)},
+  himmelblau:{label:"Himmelblau (4 minima)",formula:"0.05*((x**2+y-11)**2 + (x+y**2-7)**2)",domain:[-5,5,-5,5],f:(x,y)=>0.05*((x*x+y-11)**2+(x+y*y-7)**2)},
+  rastrigin:{label:"Rastrigin (multimodal)",formula:"0.1*(20 + x**2 + y**2 - 10*(cos(2*pi*x)+cos(2*pi*y)))",domain:[-3,3,-3,3],f:(x,y)=>0.1*(20+x*x+y*y-10*(Math.cos(2*Math.PI*x)+Math.cos(2*Math.PI*y)))},
+  saddle:{label:"Saddle + 2 minima",formula:"0.5*x**2 - 0.5*y**2 + 0.05*y**4",domain:[-4,4,-4,4],f:(x,y)=>0.5*x*x-0.5*y*y+0.05*y**4},
+};
+const ALGOS_ONLINE=["sgd","momentum","adam","rmsprop","lion","lbfgs","newton","sfn","ball","sgld","sghmc","hmc","baoab"];
+const ALGOS_OFFLINE=["sgd","momentum","adam","ball","sgld"];
+const SAMPLERS=["sgld","sghmc","hmc","baoab"];
+const INTEG=["euler","symplectic_euler","rk4","verlet","rk45"];
+const PALETTE=["#4cc9f0","#f72585","#4ade80","#fbbf24","#a78bfa","#fb923c","#2dd4bf","#f87171"];
+
+const S = {
+  online:false, api:"", ws:null, running:false, view:"2d", convScale:"log",
+  key:"double_well", formula:PRESETS.double_well.formula, domain:PRESETS.double_well.domain.slice(),
+  n:128, grid:null, gmin:0, gmax:1, crit:[], heat:null, viewOnly:false,
+  x0:null, pos:null, trail:[], hist:[], stats:null, kde:null, basin:null, multi:null, runId:null, checkpoint:null,
+  js:null, three:null,
+};
+
+/* ---------------- helpers ---------------- */
+const b64f32 = s => { const b=atob(s), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return new Float32Array(u.buffer); };
+const b64i8 = s => { const b=atob(s), u=new Int8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; };
+const fmt = v => v==null||!isFinite(v) ? "–" : (Math.abs(v)>=1e4||(Math.abs(v)<1e-3&&v!==0)) ? v.toExponential(2) : v.toFixed(4);
+const lrVal = () => Math.pow(10, +$("p-lr").value), tempVal = () => Math.pow(10, +$("p-temp").value);
+function viridis(t){t=Math.min(1,Math.max(0,t));const c=[[68,1,84],[59,82,139],[33,145,140],[94,201,98],[253,231,37]];const p=t*4,i=Math.min(3,Math.floor(p)),f=p-i;return c[i].map((v,k)=>Math.round(v+(c[i+1][k]-v)*f));}
+async function api(path, body){
+  const r = await fetch(S.api+path, body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:undefined);
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.detail||r.statusText);
+  return j;
+}
+function note(t){$("note").textContent=t||"";}
+function setStatus(t,cls){const s=$("status");s.textContent=t;s.className=cls||"";}
+function syncControlStates(){
+  const algo=$("select-algo").value;
+  $("select-integrator").disabled = !S.online || algo!=="ball";
+  $("p-temp").disabled = !SAMPLERS.includes(algo);
+}
+
+/* ---------------- surface handling ---------------- */
+function rebuildHeat(){
+  const n=S.n, c=document.createElement("canvas"); c.width=c.height=n;
+  const ctx=c.getContext("2d"), img=ctx.createImageData(n,n), span=(S.gmax-S.gmin)||1;
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    const v=S.grid[j*n+i]; let t=Math.sqrt(Math.max(0,(v-S.gmin)/span));
+    const band=0.82+0.18*Math.abs(Math.sin(((v-S.gmin)/span)*Math.PI*14));
+    const rgb=viridis(t), o=((n-1-j)*n+i)*4;
+    img.data[o]=rgb[0]*band;img.data[o+1]=rgb[1]*band;img.data[o+2]=rgb[2]*band;img.data[o+3]=255;
+  }
+  ctx.putImageData(img,0,0); S.heat=c; if(S.three) build3D();
+}
+function offlineGrid(preset,n){
+  const [x0,x1,y0,y1]=preset.domain, g=new Float32Array(n*n); let mn=1e30,mx=-1e30;
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const v=preset.f(x0+(x1-x0)*i/(n-1),y0+(y1-y0)*j/(n-1));g[j*n+i]=v;mn=Math.min(mn,v);mx=Math.max(mx,v);}
+  return {g,mn,mx};
+}
+async function loadSurface({key,formula}={}){
+  S.viewOnly=false;
+  if(S.online){
+    const body = formula ? {formula, domain:S.domain, grid:128} : {surface:key, grid:128};
+    if(formula && key && PRESETS[key] && formula===PRESETS[key].formula) delete body.domain;
+    const r = await api("/api/surface/compile", body);
+    S.formula=r.formula; S.domain=r.domain; S.n=r.n; S.grid=b64f32(r.grid_f32); S.gmin=r.min; S.gmax=r.max; S.crit=r.critical_points||[];
+    $("formula-msg").textContent="∇U = ["+r.grad.join(" , ")+"]";
+  } else {
+    const p=PRESETS[key]; if(!p) throw new Error("Custom formulas need the backend (offline mode only has presets).");
+    const {g,mn,mx}=offlineGrid(p,128); S.n=128;S.grid=g;S.gmin=mn;S.gmax=mx;S.domain=p.domain.slice();S.formula=p.formula;S.crit=[];
+    $("formula-msg").textContent="";
+  }
+  S.basin=null; $("ov-basin").checked=false; rebuildHeat(); resetSim(); renderCrit(); draw();
+}
+function renderCrit(){
+  const el=$("cp-list");
+  el.textContent="";
+  if(!S.crit.length){el.textContent=S.online?"none found":"backend required";return;}
+  const sym={minimum:"●",maximum:"▲",saddle:"✕",plateau:"■"};
+  for(const c of S.crit){
+    const row=document.createElement("div");
+    row.textContent=`${sym[c.type]||"?"} ${c.type} (${c.x.toFixed(2)}, ${c.y.toFixed(2)}) U=${c.value.toFixed(3)}`;
+    el.appendChild(row);
+  }
+}
+
+/* ---------------- offline JS engine (v2.4 fallback) ---------------- */
+function jsU(x,y){return PRESETS[S.key].f(x,y);}
+function jsGrad(x,y,h=1e-5){return [(jsU(x+h,y)-jsU(x-h,y))/(2*h),(jsU(x,y+h)-jsU(x,y-h))/(2*h)];}
+function jsInit(){
+  const [x0,x1,y0,y1]=S.domain, rnd=mulberry(+$("p-seed").value||0), n=+$("p-n").value||1;
+  S.js={k:0,rnd,p:[],v:[],m:[],s:[]};
+  for(let i=0;i<n;i++){S.js.p.push([x0+(x1-x0)*(0.1+0.8*rnd()),y0+(y1-y0)*(0.1+0.8*rnd())]);S.js.v.push([0,0]);S.js.m.push([0,0]);S.js.s.push([0,0]);}
+}
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function gauss(r){return Math.sqrt(-2*Math.log(Math.max(1e-15,1-r())))*Math.cos(2*Math.PI*r());}
+function jsStep(){
+  const J=S.js, algo=$("select-algo").value, lr=lrVal(), T=tempVal(); J.k++;
+  for(let i=0;i<J.p.length;i++){
+    const [x,y]=J.p[i]; let g=jsGrad(x,y);
+    if(algo==="sgd"){J.p[i]=[x-lr*g[0],y-lr*g[1]];}
+    else if(algo==="momentum"){J.v[i]=[0.9*J.v[i][0]+g[0],0.9*J.v[i][1]+g[1]];J.p[i]=[x-lr*J.v[i][0],y-lr*J.v[i][1]];}
+    else if(algo==="adam"){const b1=.9,b2=.999;for(let d=0;d<2;d++){J.m[i][d]=b1*J.m[i][d]+(1-b1)*g[d];J.s[i][d]=b2*J.s[i][d]+(1-b2)*g[d]*g[d];}
+      const q=[0,1].map(d=>(J.m[i][d]/(1-b1**J.k))/(Math.sqrt(J.s[i][d]/(1-b2**J.k))+1e-8));J.p[i]=[x-lr*q[0],y-lr*q[1]];}
+    else if(algo==="sgld"){const e=lr*Math.pow(1+J.k/200,-0.55);J.p[i]=[x-e*g[0]+Math.sqrt(2*e*T)*gauss(J.rnd),y-e*g[1]+Math.sqrt(2*e*T)*gauss(J.rnd)];}
+    else if(algo==="ball"){const dt=0.05,gam=0.5,a=(p,v)=>{const gg=jsGrad(p[0],p[1]);return [-gg[0]-gam*v[0],-gg[1]-gam*v[1]];};
+      const p=[x,y],v=J.v[i];const f=(p,v)=>[v,a(p,v)];
+      const k1=f(p,v),k2=f([p[0]+dt/2*k1[0][0],p[1]+dt/2*k1[0][1]],[v[0]+dt/2*k1[1][0],v[1]+dt/2*k1[1][1]]),
+            k3=f([p[0]+dt/2*k2[0][0],p[1]+dt/2*k2[0][1]],[v[0]+dt/2*k2[1][0],v[1]+dt/2*k2[1][1]]),
+            k4=f([p[0]+dt*k3[0][0],p[1]+dt*k3[0][1]],[v[0]+dt*k3[1][0],v[1]+dt*k3[1][1]]);
+      J.p[i]=[0,1].map(d=>p[d]+dt/6*(k1[0][d]+2*k2[0][d]+2*k3[0][d]+k4[0][d]));J.v[i]=[0,1].map(d=>v[d]+dt/6*(k1[1][d]+2*k2[1][d]+2*k3[1][d]+k4[1][d]));}
+    if(!isFinite(J.p[i][0])||!isFinite(J.p[i][1])){J.p[i]=[x,y];}
+  }
+  const p0=J.p[0], g0=jsGrad(p0[0],p0[1]), u=jsU(p0[0],p0[1]);
+  S.pos=J.p.map(q=>[q[0],q[1]]); pushTelemetry(J.k,u,Math.hypot(g0[0],g0[1]));
+  S.stats={step:J.k,loss_mean:u,gnorm_mean:Math.hypot(g0[0],g0[1])}; updateHud();
+}
+function offlineLoop(){ if(!S.running||S.online) return; const spf=+$("p-spf").value||1; for(let i=0;i<spf;i++) jsStep(); draw(); requestAnimationFrame(offlineLoop); }
+
+/* ---------------- telemetry / HUD ---------------- */
+function pushTelemetry(step,loss,gn){
+  S.hist.push({step,loss,gn}); if(S.hist.length>6000) S.hist=S.hist.filter((_,i)=>i%2===0);
+  if(S.pos&&S.pos[0]){S.trail.push([S.pos[0][0],S.pos[0][1]]); if(S.trail.length>600) S.trail.shift();}
+}
+function updateHud(){
+  const st=S.stats||{}, c=st.curvature, rows=[
+    ["step",st.step??0],["⟨U⟩",fmt(st.loss_mean)],["min U",fmt(st.loss_min)],["|∇U|",fmt(st.gnorm_mean)],
+    ["λ_min",c?fmt(c.lambda_min):"–"],["λ_max",c?fmt(c.lambda_max):"–"],["κ",c?fmt(c.condition_number):"–"],
+    ["η_max=2/λ_max",c&&c.eta_max?fmt(c.eta_max):"–"],["diverged",st.diverged??"–"],["HMC accept",st.accept_rate!=null?(st.accept_rate*100).toFixed(0)+"%":"–"],
+    ["FD error",st.fd_error!=null?fmt(st.fd_error):"–"],
+  ];
+  const kv=$("kv"); kv.textContent="";
+  for(const [k,v] of rows){const s1=document.createElement("span"),s2=document.createElement("span");s1.textContent=k;s2.textContent=String(v);kv.append(s1,s2);}
+  let msg="running",cls="ok";
+  if(c){
+    if(st.sgd_stable===false){msg=`unstable: lr ≥ 2/λ_max (${fmt(c.eta_max)})`;cls="bad";}
+    else if(c.lambda_min<-1e-6&&c.lambda_max>1e-6){msg="at a saddle-like region (mixed curvature)";cls="warn";}
+    else if(c.grad_norm<1e-4){msg="converged: |∇U| < 1e-4";cls="ok";}
+    else if(c.condition_number>100){msg="ill-conditioned valley (κ>100)";cls="warn";}
+  }
+  if(st.diverged>0){msg+=` · ${st.diverged} rollback(s)`;cls="warn";}
+  if(!S.running&&!S.runId) {msg=S.hist.length?"paused":"idle";cls="";}
+  setStatus(msg,cls);
+}
+
+/* ---------------- rendering (2D) ---------------- */
+const cv=$("landscape-canvas"), cx=cv.getContext("2d"), cc=$("convergence-canvas"), ccx=cc.getContext("2d");
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);}return d;}
+function mapper(){
+  const d=fit(cv), W=cv.width, H=cv.height, [x0,x1,y0,y1]=S.domain, sx=W/(x1-x0), sy=H/(y1-y0), s=Math.min(sx,sy), ox=(W-s*(x1-x0))/2, oy=(H-s*(y1-y0))/2;
+  return {d,W,H,s,ox,oy,X:x=>ox+(x-x0)*s,Y:y=>oy+(y1-y)*s,rect:[ox,oy,s*(x1-x0),s*(y1-y0)]};
+}
+function draw(){
+  if(S.view==="3d"){draw3D();drawConv();return;}
+  const m=mapper(); cx.clearRect(0,0,m.W,m.H); cx.fillStyle="#0b0f17"; cx.fillRect(0,0,m.W,m.H);
+  if(S.heat){cx.imageSmoothingEnabled=true;cx.drawImage(S.heat,...m.rect);}
+  if($("ov-basin").checked&&S.basin) cx.drawImage(S.basin,...m.rect);
+  if($("ov-kde").checked&&S.kde) {cx.globalAlpha=.85;cx.drawImage(S.kde,...m.rect);cx.globalAlpha=1;}
+  if(S.viewOnly){drawConv();return;}
+  if($("ov-crit").checked) for(const c of S.crit){
+    const x=m.X(c.x),y=m.Y(c.y),r=6*m.d; cx.lineWidth=2*m.d; cx.strokeStyle="#fff"; cx.fillStyle="#0b0f17";
+    cx.beginPath();
+    if(c.type==="minimum"){cx.arc(x,y,r,0,7);cx.fill();cx.stroke();}
+    else if(c.type==="maximum"){cx.moveTo(x,y-r);cx.lineTo(x+r,y+r);cx.lineTo(x-r,y+r);cx.closePath();cx.fill();cx.stroke();}
+    else if(c.type==="plateau"){cx.rect(x-r,y-r,2*r,2*r);cx.fill();cx.stroke();}
+    else {cx.moveTo(x-r,y-r);cx.lineTo(x+r,y+r);cx.moveTo(x+r,y-r);cx.lineTo(x-r,y+r);cx.stroke();}
+  }
+  if(S.trail.length>1){cx.strokeStyle="#ffffffaa";cx.lineWidth=1.6*m.d;cx.beginPath();S.trail.forEach((p,i)=>i?cx.lineTo(m.X(p[0]),m.Y(p[1])):cx.moveTo(m.X(p[0]),m.Y(p[1])));cx.stroke();}
+  if(S.pos){
+    const many=S.pos.length>200; cx.fillStyle=many?"#ffffff88":"#f72585";
+    const r=(many?1.6:5)*m.d; for(let i=0;i<S.pos.length;i++){const p=S.pos[i];cx.beginPath();cx.arc(m.X(p[0]),m.Y(p[1]),r,0,7);cx.fill();}
+    const c=S.stats&&S.stats.curvature;
+    if(c&&$("ov-hess").checked&&S.pos[0]){
+      const px=m.X(S.pos[0][0]),py=m.Y(S.pos[0][1]),ext=Math.max(S.domain[1]-S.domain[0],S.domain[3]-S.domain[2]);
+      cx.lineWidth=1.8*m.d;
+      c.eigenvalues.forEach((lam,i)=>{const v=c.eigenvectors[i],len=Math.min(0.2*ext,0.08*ext/Math.sqrt(Math.abs(lam)+1e-3))*m.s;
+        cx.strokeStyle=lam>=0?"#4cc9f0":"#fbbf24";cx.beginPath();cx.moveTo(px-v[0]*len,py+v[1]*len);cx.lineTo(px+v[0]*len,py-v[1]*len);cx.stroke();});
+      const a=c.eigenvalues.map(l=>Math.min(0.2*ext,0.06*ext/Math.sqrt(Math.abs(l)+1e-3))*m.s);
+      const ang=Math.atan2(-c.eigenvectors[0][1],c.eigenvectors[0][0]); cx.strokeStyle="#4cc9f0aa";cx.beginPath();cx.ellipse(px,py,a[0],a[1],ang,0,7);cx.stroke();
+    }
+  }
+  drawConv();
+}
+function drawConv(){
+  const d=fit(cc),W=cc.width,H=cc.height; ccx.clearRect(0,0,W,H); const pad=44*d;
+  const series=[]; if(S.multi) series.push({x:S.multi.steps,y:S.multi.mean,ci:S.multi.ci95,c:"#4ade80"});
+  if(S.hist.length) series.push({x:S.hist.map(h=>h.step),y:S.hist.map(h=>h.loss),c:"#f72585"});
+  let rawMin=Infinity;
+  for(const s of series) for(let i=0;i<s.y.length;i++){const lo=s.y[i]-(s.ci?s.ci[i]:0); if(isFinite(lo)) rawMin=Math.min(rawMin,lo);}
+  const isLog = S.convScale==="log";
+  const shift = (isLog && isFinite(rawMin) && rawMin<=0) ? (-rawMin + 1e-6) : 0;
+  const title = isLog
+    ? (shift>0 ? `convergence · log10(U + ${shift.toExponential(1)})  (live particle 0 · multi-seed mean ± 95% CI)`
+               : "convergence · log10 U  (live particle 0 · multi-seed mean ± 95% CI)")
+    : "convergence · linear U  (live particle 0 · multi-seed mean ± 95% CI)";
+  ccx.fillStyle="#8ca0b8";ccx.font=`${11*d}px system-ui`;ccx.fillText(title,pad,15*d);
+  if(!series.length) return;
+  const mapY = isLog ? (v => Math.log10(Math.max(v + shift, 1e-12))) : (v => v);
+  let xs=0,xe=1,ys=Infinity,ye=-Infinity;
+  for(const s of series){
+    xs=Math.min(xs,s.x[0]); xe=Math.max(xe,s.x[s.x.length-1]);
+    s.y.forEach((v,i)=>{
+      const lo=mapY(v-(s.ci?s.ci[i]:0)), hi=mapY(v+(s.ci?s.ci[i]:0));
+      if(isFinite(lo)) ys=Math.min(ys,lo);
+      if(isFinite(hi)) ye=Math.max(ye,hi);
+    });
+  }
+  if(!isFinite(ys)||!isFinite(ye)||ys===ye){ys=(isFinite(ys)?ys:0)-1;ye=ys+2;}
+  const X=v=>pad+(v-xs)/(xe-xs||1)*(W-pad*1.4), Y=v=>H-pad*0.55-(mapY(v)-ys)/(ye-ys)*(H-pad*1.25);
+  ccx.strokeStyle="#243245"; ccx.lineWidth=d;
+  if(isLog){
+    for(let k=Math.ceil(ys);k<=Math.floor(ye);k++){
+      const y=H-pad*0.55-(k-ys)/(ye-ys)*(H-pad*1.25);
+      ccx.beginPath();ccx.moveTo(pad,y);ccx.lineTo(W-pad*0.4,y);ccx.stroke();
+      ccx.fillStyle="#8ca0b8";ccx.fillText("1e"+k,4*d,y+4*d);
+    }
+  } else {
+    for(let t=0;t<=4;t++){
+      const val=ys+(ye-ys)*t/4, y=H-pad*0.55-(t/4)*(H-pad*1.25);
+      ccx.beginPath();ccx.moveTo(pad,y);ccx.lineTo(W-pad*0.4,y);ccx.stroke();
+      ccx.fillStyle="#8ca0b8";ccx.fillText(fmt(val),4*d,y+4*d);
+    }
+  }
+  for(const s of series){
+    if(s.ci){
+      ccx.fillStyle=s.c+"33"; ccx.beginPath();
+      s.x.forEach((v,i)=>{const y=Y(s.y[i]+s.ci[i]);i?ccx.lineTo(X(v),y):ccx.moveTo(X(v),y);});
+      for(let i=s.x.length-1;i>=0;i--) ccx.lineTo(X(s.x[i]),Y(s.y[i]-s.ci[i]));
+      ccx.closePath(); ccx.fill();
+    }
+    ccx.strokeStyle=s.c; ccx.lineWidth=1.8*d; ccx.beginPath();
+    s.x.forEach((v,i)=>i?ccx.lineTo(X(v),Y(s.y[i])):ccx.moveTo(X(v),Y(s.y[i])));
+    ccx.stroke();
+  }
+}
+
+/* ---------------- 3D view (Three.js loaded lazily, minimal orbit controls) ---------------- */
+function loadThree(){return new Promise((res,rej)=>{if(window.THREE)return res();const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";s.onload=res;s.onerror=()=>rej(new Error("Three.js could not be loaded (offline?)"));document.head.appendChild(s);});}
+async function init3D(){
+  await loadThree(); const host=$("landscape-3d");
+  const T=THREE, r=new T.WebGLRenderer({antialias:true}); r.setPixelRatio(devicePixelRatio||1); host.innerHTML=""; host.appendChild(r.domElement);
+  const scene=new T.Scene(); scene.background=new T.Color(0x0b0f17); const cam=new T.PerspectiveCamera(45,1,0.1,100);
+  scene.add(new T.AmbientLight(0xffffff,0.55)); const dl=new T.DirectionalLight(0xffffff,0.8); dl.position.set(3,6,4); scene.add(dl);
+  const cur={th:0.9,ph:0.9,rad:7.5}; const upd=()=>{cam.position.set(cur.rad*Math.sin(cur.ph)*Math.cos(cur.th),cur.rad*Math.cos(cur.ph),cur.rad*Math.sin(cur.ph)*Math.sin(cur.th));cam.lookAt(0,0.6,0);};
+  let drag=null; r.domElement.addEventListener("pointerdown",e=>{drag=[e.clientX,e.clientY];r.domElement.setPointerCapture(e.pointerId);});
+  r.domElement.addEventListener("pointerup",()=>drag=null);
+  r.domElement.addEventListener("pointermove",e=>{if(!drag)return;cur.th-=(e.clientX-drag[0])*0.008;cur.ph=Math.min(3,Math.max(0.1,cur.ph-(e.clientY-drag[1])*0.008));drag=[e.clientX,e.clientY];upd();draw3D();});
+  r.domElement.addEventListener("wheel",e=>{e.preventDefault();cur.rad=Math.min(20,Math.max(2.5,cur.rad*(1+Math.sign(e.deltaY)*0.08)));upd();draw3D();},{passive:false});
+  S.three={T,r,scene,cam,cur,upd,mesh:null,pts:null,line:null,critGroup:null,w:0,h:0}; upd(); build3D();
+}
+function h3(v){return Math.sqrt(Math.max(0,(v-S.gmin)/((S.gmax-S.gmin)||1)))*2.2;}
+function wx(x){return (x-S.domain[0])/(S.domain[1]-S.domain[0])*6-3;}
+function wz(y){return -((y-S.domain[2])/(S.domain[3]-S.domain[2])*6-3);}
+function hAtBilinear(x,y){
+  if(!S.grid) return 0;
+  const fx=(x-S.domain[0])/(S.domain[1]-S.domain[0])*(S.n-1), fy=(y-S.domain[2])/(S.domain[3]-S.domain[2])*(S.n-1);
+  if(fx<0||fy<0||fx>S.n-1||fy>S.n-1) return 0;
+  const i0=Math.floor(fx), j0=Math.floor(fy), i1=Math.min(S.n-1,i0+1), j1=Math.min(S.n-1,j0+1);
+  const tx=fx-i0, ty=fy-j0;
+  const v00=S.grid[j0*S.n+i0], v10=S.grid[j0*S.n+i1], v01=S.grid[j1*S.n+i0], v11=S.grid[j1*S.n+i1];
+  const v=(v00*(1-tx)+v10*tx)*(1-ty)+(v01*(1-tx)+v11*tx)*ty;
+  return h3(v)+0.05;
+}
+function build3DCrit(){
+  const t=S.three; if(!t) return; const T=t.T;
+  if(t.critGroup){
+    t.critGroup.children.forEach(m=>{m.geometry.dispose();m.material.dispose();});
+    t.scene.remove(t.critGroup);
+  }
+  const grp=new T.Group();
+  const colors={minimum:0x4ade80,maximum:0xf87171,saddle:0xfbbf24,plateau:0x94a3b8};
+  for(const c of S.crit){
+    const m=new T.Mesh(new T.SphereGeometry(0.08,12,12),new T.MeshStandardMaterial({color:colors[c.type]||0xffffff}));
+    m.position.set(wx(c.x),hAtBilinear(c.x,c.y)+0.04,wz(c.y));
+    grp.add(m);
+  }
+  grp.visible=$("ov-crit").checked && !S.viewOnly;
+  t.critGroup=grp; t.scene.add(grp);
+}
+function build3D(){
+  const t=S.three; if(!t||!S.grid) return; const T=t.T, N=96;
+  if(t.mesh){t.scene.remove(t.mesh);t.mesh.geometry.dispose();t.mesh.material.dispose();}
+  const geo=new T.PlaneGeometry(6,6,N-1,N-1); geo.rotateX(-Math.PI/2); const pos=geo.attributes.position, col=new T.Float32BufferAttribute(pos.count*3,3);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i, gi=Math.round(i/(N-1)*(S.n-1)), gj=Math.round((1-j/(N-1))*(S.n-1));
+    const v=S.grid[gj*S.n+gi], h=h3(v); pos.setY(k,h); const c=viridis(Math.sqrt(Math.max(0,(v-S.gmin)/((S.gmax-S.gmin)||1)))); col.setXYZ(k,c[0]/255,c[1]/255,c[2]/255);}
+  geo.setAttribute("color",col); geo.computeVertexNormals();
+  t.mesh=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide})); t.scene.add(t.mesh);
+  if(!t.pts){const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(new Float32Array(30000),3));g.setDrawRange(0,0);t.pts=new T.Points(g,new T.PointsMaterial({color:0xf72585,size:0.07}));t.scene.add(t.pts);
+    const lg=new T.BufferGeometry();lg.setAttribute("position",new T.BufferAttribute(new Float32Array(1800),3));lg.setDrawRange(0,0);t.line=new T.Line(lg,new T.LineBasicMaterial({color:0xffffff}));t.scene.add(t.line);}
+  build3DCrit();
+}
+function draw3D(){
+  const t=S.three; if(!t) return; const host=$("landscape-3d"), w=host.clientWidth,h=host.clientHeight; if(!w||!h) return;
+  if(t.w!==w||t.h!==h){t.w=w;t.h=h;t.r.setSize(w,h,false);t.r.domElement.style.width="100%";t.r.domElement.style.height="100%";t.cam.aspect=w/h;t.cam.updateProjectionMatrix();}
+  if(t.critGroup) t.critGroup.visible=$("ov-crit").checked && !S.viewOnly;
+  if(S.pos&&!S.viewOnly){const a=t.pts.geometry.attributes.position.array,n=Math.min(S.pos.length,10000);
+    for(let i=0;i<n;i++){const p=S.pos[i];a[3*i]=wx(p[0]);a[3*i+1]=hAtBilinear(p[0],p[1]);a[3*i+2]=wz(p[1]);} t.pts.geometry.setDrawRange(0,n);t.pts.geometry.attributes.position.needsUpdate=true;
+    const la=t.line.geometry.attributes.position.array,m=Math.min(S.trail.length,600);for(let i=0;i<m;i++){const p=S.trail[S.trail.length-m+i];la[3*i]=wx(p[0]);la[3*i+1]=hAtBilinear(p[0],p[1])+0.02;la[3*i+2]=wz(p[1]);}
+    t.line.geometry.setDrawRange(0,m);t.line.geometry.attributes.position.needsUpdate=true;}
+  else if(t.pts){t.pts.geometry.setDrawRange(0,0);t.line.geometry.setDrawRange(0,0);}
+  t.r.render(t.scene,t.cam);
+}
+async function setView(v){
+  if(v==="3d"){try{if(!S.three)await init3D();}catch(e){note(e.message);return;}}
+  S.view=v; $("tab2d").classList.toggle("sel",v==="2d");$("tab3d").classList.toggle("sel",v==="3d");
+  cv.style.display=v==="2d"?"block":"none"; $("landscape-3d").style.display=v==="3d"?"block":"none"; draw();
+}
+
+/* ---------------- simulation control ---------------- */
+function currentConfig(extra={}){
+  const algo=$("select-algo").value, lr=lrVal(), T=tempVal(), hp={}, n=+$("p-n").value||1;
+  if(["sgd","momentum","adam","rmsprop","lion","newton","sfn","sgld","sghmc"].includes(algo)) hp.lr=lr;
+  if(algo==="ball") hp.dt=Math.min(lr*2,0.2);
+  if(SAMPLERS.includes(algo)) hp.temperature=T;
+  if(algo==="hmc") hp.eps=Math.min(lr*3,0.3); if(algo==="baoab") hp.dt=Math.min(lr*2,0.2);
+  const cfg={algorithm:algo,integrator:$("select-integrator").value,hyperparams:hp,particles:n,seed:+$("p-seed").value||0,
+    steps_per_frame:+$("p-spf").value||1,hessian:$("ov-hess").checked,fd_error:$("ov-fd").checked,name:"interactive "+algo};
+  if(n===1 && S.x0) cfg.x0=[S.x0];
+  if(S.key&&PRESETS[S.key]&&S.formula===PRESETS[S.key].formula) cfg.surface=S.key; else {cfg.formula=S.formula;cfg.domain=S.domain;}
+  return Object.assign(cfg,extra);
+}
+function sendLiveSet(payload){
+  if(S.online&&S.ws&&S.ws.readyState===1) S.ws.send(JSON.stringify(Object.assign({type:"set"},payload)));
+}
+function resetSim(){
+  stopRun(); S.x0=null; S.pos=null;S.trail=[];S.hist=[];S.stats=null;S.kde=null;S.runId=null;S.checkpoint=null;$("link").textContent="";
+  if(S.ws&&S.ws.readyState===1) S.ws.send(JSON.stringify({type:"stop"}));
+  if(!S.online){jsInit();S.pos=S.js.p.map(p=>p.slice());}
+  updateHud(); draw();
+}
+function openWS(){
+  return new Promise((res,rej)=>{ if(S.ws&&S.ws.readyState===1) return res(S.ws);
+    const u=new URL(S.api||location.origin); const ws=new WebSocket((u.protocol==="https:"?"wss://":"ws://")+u.host+"/ws/simulate"); ws.binaryType="arraybuffer";
+    ws.onopen=()=>res(ws); ws.onerror=()=>rej(new Error("WebSocket failed")); ws.onclose=()=>{S.running=false;$("btn-run").textContent="▶ Start";};
+    ws.onmessage=onWS; S.ws=ws; });
+}
+function onWS(ev){
+  if(typeof ev.data!=="string"){
+    const dv=new DataView(ev.data); if(dv.getUint32(0,true)!==0x4D49534F) return;
+    const step=dv.getUint32(4,true), n=dv.getUint32(8,true), f=new Float32Array(ev.data,16,n*4); S.pos=new Array(n);
+    for(let i=0;i<n;i++) S.pos[i]=[f[4*i],f[4*i+1]]; pushTelemetry(step,f[2],f[3]); draw(); return;
+  }
+  const m=JSON.parse(ev.data);
+  if(m.type==="stats"){S.stats=m; if(m.kde){const a=b64f32(m.kde.f32),r=m.kde.res,c=document.createElement("canvas");c.width=c.height=r;const x=c.getContext("2d"),im=x.createImageData(r,r);
+      for(let j=0;j<r;j++)for(let i=0;i<r;i++){const v=a[j*r+i],o=((r-1-j)*r+i)*4;im.data[o]=255;im.data[o+1]=200*v+40;im.data[o+2]=40;im.data[o+3]=Math.min(235,Math.pow(v,.7)*235);}x.putImageData(im,0,0);S.kde=c;} updateHud();}
+  else if(m.type==="error"){setStatus(m.message,"bad");stopRun(true);}
+  else if(m.type==="done"){stopRun(true);setStatus("max steps reached","ok");}
+  else if(m.type==="saved"){S.runId=m.run_id;showLink(m.run_id);loadHistory();}
+}
+function showLink(id){
+  const u=location.origin+location.pathname+"?run_id="+encodeURIComponent(id);
+  const el=$("link"); el.textContent="Permalink: ";
+  const a=document.createElement("a"); a.href=u; a.textContent=u; el.appendChild(a);
+  try{navigator.clipboard.writeText(u).catch(()=>{});}catch(e){}
+}
+async function startRun(extra={}){
+  if(S.viewOnly){note("PINN slice is view-only — pick a surface to simulate.");return;}
+  S.running=true;$("btn-run").textContent="⏸ Pause";
+  if(!S.online){offlineLoop();return;}
+  try{const ws=await openWS(); if(!S.pos||extra.checkpoint||!S.hist.length){S.trail=[];S.hist=[];ws.send(JSON.stringify({type:"start",config:currentConfig(extra)}));} else ws.send(JSON.stringify({type:"resume"}));}
+  catch(e){setStatus(e.message,"bad");stopRun(true);}
+}
+function stopRun(keep){S.running=false;$("btn-run").textContent="▶ Start"; if(S.ws&&S.ws.readyState===1&&keep) S.ws.send(JSON.stringify({type:"pause"}));}
+
+async function loadHistory(){
+  if(!S.online) return;
+  try{
+    const r=await api("/api/experiments?limit=10");
+    const box=$("history-list"); box.textContent="";
+    if(!r.experiments||!r.experiments.length){box.textContent="No saved runs yet.";return;}
+    for(const exp of r.experiments){
+      const firstRun=exp.runs&&exp.runs[0];
+      if(!firstRun) continue;
+      const row=document.createElement("div"); row.className="hist-item";
+      const lbl=document.createElement("span");
+      lbl.textContent=`${exp.name||exp.surface_type} (${firstRun.optimizer})`;
+      lbl.title=exp.surface_formula;
+      const btn=document.createElement("button"); btn.textContent="Load";
+      btn.onclick=()=>hydrate(firstRun.id);
+      row.append(lbl,btn); box.appendChild(row);
+    }
+  }catch(e){$("history-list").textContent="History unavailable: "+e.message;}
+}
+
+$("btn-run").onclick=()=>{ if(S.running){stopRun(true);updateHud();} else startRun(); };
+$("btn-step").onclick=async()=>{
+  if(S.viewOnly){note("PINN slice is view-only — pick a surface to simulate.");return;}
+  if(S.online){
+    stopRun(false);
+    try{const ws=await openWS(); ws.send(JSON.stringify({type:"step",config:currentConfig()}));}
+    catch(e){setStatus(e.message,"bad");}
+  } else {if(!S.js)jsInit();jsStep();draw();}
+};
+$("btn-reset").onclick=resetSim;
+$("btn-save").onclick=async()=>{ if(!S.online||!S.ws||S.ws.readyState!==1||!S.hist.length){note("Start a backend run first, then save it.");return;} S.ws.send(JSON.stringify({type:"save"})); };
+$("btn-resume").onclick=()=>{ if(!S.checkpoint){note("No checkpoint loaded — open a ?run_id= permalink first.");return;} S.hist=[];S.trail=[];startRun({checkpoint:S.checkpoint}); };
+$("btn-csv").onclick=()=>{
+  if(!S.hist.length){note("No telemetry recorded yet.");return;}
+  const csv="step,loss,grad_norm\n"+S.hist.map(h=>`${h.step},${h.loss},${h.gn}`).join("\n");
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+  a.download="optisim_telemetry.csv"; a.click(); URL.revokeObjectURL(a.href);
+};
+$("btn-history").onclick=loadHistory;
+$("btn-scale").onclick=()=>{S.convScale=S.convScale==="log"?"linear":"log";$("btn-scale").textContent="Scale: "+(S.convScale==="log"?"Log":"Linear");drawConv();};
+$("btn-multi").onclick=async()=>{
+  if(!S.online){note("Multi-seed runs need the backend.");return;}
+  try{setStatus("running multi-seed…");const body=Object.assign(currentConfig(),{seeds:+$("p-seeds").value||10,steps:300,persist:true});delete body.particles;delete body.steps_per_frame;delete body.hessian;delete body.fd_error;delete body.x0;
+    const r=await api("/api/experiments",body);S.multi={steps:r.steps,mean:r.mean,ci95:r.ci95};if(r.run_ids&&r.run_ids[0])showLink(r.run_ids[0]);setStatus(`multi-seed done · ${r.diverged} rollbacks`,"ok");drawConv();loadHistory();}
+  catch(e){setStatus(e.message,"bad");}
+};
+$("btn-compile").onclick=async()=>{ const f=$("formula-input").value.trim(); if(!f) return; try{ S.key=null; await loadSurface({formula:f}); }catch(e){$("formula-msg").textContent="✗ "+e.message;} };
+$("formula-input").addEventListener("keydown",e=>{if(e.key==="Enter")$("btn-compile").click();});
+$("btn-pinn").onclick=async()=>{
+  if(!S.online){note("PINN slices need the backend (PyTorch).");return;}
+  const task=$("select-pinn-task").value;
+  const steps = task==="burgers" ? 400 : 1200;
+  const grid = task==="burgers" ? 17 : 25;
+  try{setStatus(`training ${task} + scanning ${grid}×${grid} weight slice…`);const r=await api("/api/pinn/slice",{task,grid,train_steps:steps});
+    S.key=null;S.viewOnly=true;S.n=r.n;S.grid=b64f32(r.grid_f32);S.gmin=r.min;S.gmax=r.max;S.domain=[-r.radius,r.radius,-r.radius,r.radius];S.crit=[];S.trail=[];S.pos=null;
+    rebuildHeat();renderCrit();draw();note(`${r.description} · ${r.n_params} params · final loss ${r.final_loss.toExponential(2)} · θ*+αδ+βη (filter-normalised)`);setStatus("PINN slice (view-only)","ok");}
+  catch(e){setStatus(e.message,"bad");}
+};
+$("select-surface").onchange=async e=>{S.key=e.target.value;$("formula-input").value="";try{await loadSurface({key:S.key});}catch(err){note(err.message);}};
+$("select-algo").onchange=syncControlStates;
+$("ov-basin").onchange=async e=>{ if(e.target.checked&&!S.basin){ if(!S.online){note("Basin maps need the backend.");e.target.checked=false;return;}
+  try{setStatus("computing basin map…");const body=S.key&&PRESETS[S.key]?{surface:S.key}:{formula:S.formula,domain:S.domain};const r=await api("/api/analysis/basin",Object.assign(body,{res:96,lr:Math.min(lrVal(),0.1)}));
+    const l=b64i8(r.labels_i8),n=r.res,c=document.createElement("canvas");c.width=c.height=n;const x=c.getContext("2d"),im=x.createImageData(n,n);
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){const v=l[j*n+i],o=((n-1-j)*n+i)*4,col=v<0?[20,20,20]:hex(PALETTE[v%PALETTE.length]);im.data[o]=col[0];im.data[o+1]=col[1];im.data[o+2]=col[2];im.data[o+3]=150;}
+    x.putImageData(im,0,0);S.basin=c;setStatus("basin map ready","ok");}catch(err){setStatus(err.message,"bad");} } draw(); };
+function hex(h){return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16));}
+$("ov-crit").onchange=draw;
+$("ov-kde").onchange=draw;
+$("ov-hess").onchange=()=>{sendLiveSet({hessian:$("ov-hess").checked});draw();};
+$("ov-fd").onchange=()=>{sendLiveSet({fd_error:$("ov-fd").checked});};
+$("p-spf").onchange=()=>{sendLiveSet({steps_per_frame:+$("p-spf").value||1});};
+$("p-lr").oninput=()=>{$("o-lr").textContent=lrVal().toPrecision(2); sendLiveSet({hyperparams:currentConfig().hyperparams});};
+$("p-temp").oninput=()=>{$("o-temp").textContent=tempVal().toPrecision(2); sendLiveSet({hyperparams:currentConfig().hyperparams});};
+$("tab2d").onclick=()=>setView("2d"); $("tab3d").onclick=()=>setView("3d");
+addEventListener("resize",draw);
+cv.addEventListener("click",e=>{ // click to place a single particle start
+  if(S.view!=="2d"||S.viewOnly) return; const m=mapper(),r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*m.d,py=(e.clientY-r.top)*m.d;
+  const x=S.domain[0]+(px-m.ox)/m.s, y=S.domain[3]-(py-m.oy)/m.s; if(x<S.domain[0]||x>S.domain[1]||y<S.domain[2]||y>S.domain[3]) return;
+  $("p-n").value=1; resetSim(); S.x0=[x,y]; S.pos=[[x,y]]; if(!S.online){S.js.p[0]=[x,y];} draw(); note(`start = (${x.toFixed(2)}, ${y.toFixed(2)})`);
+});
+
+/* ---------------- boot ---------------- */
+function fillSelects(online){
+  $("select-surface").innerHTML=Object.entries(PRESETS).map(([k,p])=>`<option value="${k}">${p.label}</option>`).join("");
+  $("select-surface").value=S.key||"double_well";
+  const al=online?ALGOS_ONLINE:ALGOS_OFFLINE; const cur=$("select-algo").value;
+  $("select-algo").innerHTML=al.map(a=>`<option>${a}</option>`).join(""); if(al.includes(cur)) $("select-algo").value=cur; else $("select-algo").value="adam";
+  $("select-integrator").innerHTML=INTEG.map(a=>`<option>${a}</option>`).join(""); $("select-integrator").value="rk4";
+  syncControlStates();
+}
+async function detectBackend(){
+  const base=$("api-base").value.trim().replace(/\/$/,""); S.api=base;
+  try{const h=await api("/api/health"); S.online=true; $("backend-badge").textContent=`backend: online · torch ${h.torch} · db ${h.database||"none"}`; $("backend-badge").className="badge on"; $("mode-badge").textContent="autodiff · FastAPI";}
+  catch(e){S.online=false;$("backend-badge").textContent="backend: offline";$("backend-badge").className="badge off";$("mode-badge").textContent="offline JS engine (finite differences)";}
+  fillSelects(S.online);
+}
+async function hydrate(runId){
+  try{const r=await api("/api/runs/"+runId); S.key=null; if(r.surface){ $("formula-input").value=r.surface.formula; S.domain=r.surface.domain||S.domain; await loadSurface({formula:r.surface.formula}); }
+    $("select-algo").value=r.optimizer; if(r.integrator)$("select-integrator").value=r.integrator; syncControlStates(); S.runId=runId; S.checkpoint=r.checkpoint; showLink(runId);
+    S.hist=r.frames.map(f=>({step:f.step,loss:f.loss,gn:f.grad_norm})); S.trail=r.frames.map(f=>[f.x,f.y]); const last=r.frames[r.frames.length-1]; if(last) S.pos=[[last.x,last.y]];
+    setStatus(`replaying saved run (${r.frames.length} frames) — “Resume ckpt” continues it`,"ok"); draw();}
+  catch(e){setStatus("Could not load run: "+e.message,"bad");}
+}
+(async function(){
+  $("api-base").value = location.protocol.startsWith("http") ? location.origin : "http://localhost:8000";
+  $("p-lr").oninput(); $("p-temp").oninput(); await detectBackend();
+  $("api-base").onchange=async()=>{await detectBackend();await loadSurface({key:S.key||"double_well"});};
+  try{await loadSurface({key:"double_well"});}catch(e){note(e.message);}
+  const rid=new URLSearchParams(location.search).get("run_id"); if(rid&&S.online) await hydrate(rid);
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+optisim.db
+.env
+.pytest_cache/
+.DS_Store
