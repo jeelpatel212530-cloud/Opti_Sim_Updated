@@ -40,7 +40,7 @@ Without `DATABASE_URL`, experiments are stored in a local SQLite database (`opti
 - **Numerical & solver upgrades:** Benettin QR renormalization for overflow-free FTLE spectra, corrected Hessian condition number at local maxima, deduplicated HMC potential evaluations, rollback scaling in RK45 and L-BFGS, hyperparameter validation, and full HMC checkpoint restoration.
 - **1D Burgers' PINN + Run History + CSV Export:** Added `burgers` alongside `harmonic` and `regression` in `/api/pinn/slice`, `GET /api/experiments` for browsing saved runs, and one-click CSV telemetry export.
 - **UI & WebGL fixes:** Click-to-place starting points propagate to `/ws/simulate`, clean server-side `{"type":"step"}` stepping, live `fd_error` / `hessian` / `steps_per_frame` toggles, shifted log + linear convergence plots, and Three.js material disposal with 3D critical-point markers.
-- **Leaner Docker image:** CPU-only PyTorch wheels, non-root `appuser`, and a built-in `/api/health` `HEALTHCHECK`.
+- **Leaner Docker image:** CPU-only PyTorch wheels, non-root `appuser`.
 
 ## Project Structure
 
