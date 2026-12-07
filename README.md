@@ -8,7 +8,6 @@
 
 - **Project Website:** [https://sites.google.com/view/optisim-lab/home](https://sites.google.com/view/optisim-lab/home)
 - **Live Interactive App (Full Screen):** [https://opti-sim-updated.onrender.com](https://opti-sim-updated.onrender.com) *(hosted on Render's free tier—first load may take ~30–60s to wake after 15 minutes of inactivity)*
-- **API Health Check:** [https://opti-sim-updated.onrender.com/api/health](https://opti-sim-updated.onrender.com/api/health)
 - **Repository:** [https://github.com/jeelpatel212530-cloud/Opti_Sim_updated](https://github.com/jeelpatel212530-cloud/Opti_Sim_updated)
 
 ## Overview
