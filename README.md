@@ -116,3 +116,9 @@ docker run -p 8000:8000 optisim-lab
 - **Server messages:** JSON `info` / `stats` / `saved` / `done` / `error` packets plus little-endian binary trajectory frames:
   - Header: `"OSIM"` + `u32 step` + `u32 n` + `u32 0`
   - Payload: `float32 [x, y, U, |∇U|] × n`
+
+##📸 Screenshots
+<img width="1710" height="1068" alt="Screenshot 2026-12-07 at 10 35 10 AM" src="https://github.com/user-attachments/assets/ba489058-9ce0-476a-97fc-24169d97c637" />
+<img width="1710" height="1068" alt="Screenshot 2026-12-07 at 10 36 19 AM" src="https://github.com/user-attachments/assets/3a606707-725d-4df4-bbf9-e7454ddea8b1" />
+
+
