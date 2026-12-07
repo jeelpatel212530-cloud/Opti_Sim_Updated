@@ -124,8 +124,6 @@ docker run -p 8000:8000 optisim-lab
 
 ## ⚡ Hosting Notes & Disclaimer
 
-[https://img.shields.io/badge/Budget-%240%20Bootstrap-success?style=flat-square]
-[https://img.shields.io/badge/Warning-Simulation%20Only-red?style=flat-square]
 
 > [!NOTE]
 > **Built on an Absolute Bootstrap Budget**
