@@ -1,39 +1,118 @@
 # OptiSim-Lab v3.1
 
-Physics-informed ML & dynamical-systems workbench: a 60 fps Canvas/WebGL front-end on top of a
-FastAPI + PyTorch + SymPy + Neon PostgreSQL backend (implements and extends the v3.0 upgrade plan).
+**Physics-Informed ML & Dynamical-Systems Optimization Workbench**
 
-## Quick start
+[[https://img.shields.io/badge/Live%20Site-Google%20Sites-4285F4?style=flat-square]](https://sites.google.com/view/optisim-lab/home)
+[[https://img.shields.io/badge/Live%20App-Render-46E3B7?style=flat-square]](https://opti-sim-updated.onrender.com)
+[[https://img.shields.io/badge/Backend-FastAPI%20%2B%20PyTorch%20%2B%20SymPy-009688?style=flat-square]](https://github.com/jeelpatel212530-cloud/Opti_Sim_updated)
+
+- **Project Website:** [https://sites.google.com/view/optisim-lab/home](https://sites.google.com/view/optisim-lab/home)
+- **Live Interactive App (Full Screen):** [https://opti-sim-updated.onrender.com](https://opti-sim-updated.onrender.com) *(hosted on Render's free tier—first load may take ~30–60s to wake after 15 minutes of inactivity)*
+- **API Health Check:** [https://opti-sim-updated.onrender.com/api/health](https://opti-sim-updated.onrender.com/api/health)
+- **Repository:** [https://github.com/jeelpatel212530-cloud/Opti_Sim_updated](https://github.com/jeelpatel212530-cloud/Opti_Sim_updated)
+
+## Overview
+
+OptiSim-Lab upgrades a zero-backend 2D finite-difference HTML5 Canvas sandbox (`v2.4`) into a full-stack research-grade optimization and dynamical-systems workbench. A **60 fps 2D Canvas + Three.js WebGL 3D** frontend streams real-time particle trajectories, Hessian curvature spectra, and density overlays from an asynchronous **FastAPI + PyTorch + SymPy + SQLModel** backend.
+
+Without `DATABASE_URL`, experiments are stored in a local SQLite database (`optisim.db`). With a Neon Serverless PostgreSQL connection string (`postgresql://...?sslmode=require`), `.env` loads automatically via `python-dotenv` using `asyncpg`, `JSONB`, and timezone-aware `TIMESTAMPTZ` columns. If the backend is unreachable, the frontend automatically falls back to its built-in offline JavaScript engine (finite differences, SGD / Momentum / Adam / RK4 ball / SGLD).
+
+## 12-Layer Architecture & Capabilities
+
+| Layer | Capability | Implementation |
+| --- | --- | --- |
+| **1. Gradient Mathematics** | Exact reverse-mode autodiff & FD comparison | PyTorch `torch.func.grad` / autodiff Jacobians & Hessians, plus live finite-difference error toggle (`h = 1e-5`) |
+| **2. Curvature Analysis** | Live Hessian spectrum & ellipses | `torch.linalg.eigh(H)` eigenvalues (`λ_min`, `λ_max`), condition number `κ`, and principal axes |
+| **3. Potential Surfaces** | Built-in, custom symbolic & neural slices | AST-safe SymPy compiler (`sympy.lambdify(..., modules=['torch'])`) + PyTorch MLP & PINN 2D weight-space slices (`harmonic`, `burgers`, `regression`) |
+| **4. Optimization Algorithms** | First-order, adaptive & second-order | SGD, Momentum, Adam, RMSprop, Lion, L-BFGS (Wolfe line search), Exact Newton, Saddle-Free Newton (SFN) |
+| **5. Numerical Integration** | Symplectic & adaptive ODE solvers | Symplectic Euler, RK4, Velocity Verlet / Leapfrog, Adaptive Dormand-Prince RK45 |
+| **6. Stochastic Sampling** | Thermodynamic MCMC & Langevin dynamics | SGLD, SGHMC, Metropolis-adjusted HMC, BAOAB Langevin splitting |
+| **7. Particle Ensembles** | Vectorized batched trajectories & density | Batched particle ensembles streamed via compact binary WebSocket frames + 2D Kernel Density Estimation (KDE) |
+| **8. Critical Point Detection** | Automated stationary-point classification | Multi-start Newton root-finder classifying local minima, maxima, saddle points, and flat plateaus |
+| **9. Stability Analysis** | Chaos, step-size bounds & attractors | Benettin QR finite-time Lyapunov exponents (FTLE), SGD stability limit (`η < 2 / λ_max`), rollback scaling, and Basin of Attraction maps |
+| **10. Experiment Management** | Reproducible multi-seed runs | Multi-seed runner (`N = 1..50`) with mean ± 95% CI bands, optimizer/RNG checkpoints, and reproducibility manifests |
+| **11. Telemetry & Storage** | Persistent run history & export | SQLModel + `asyncpg` (Neon PostgreSQL) / `aiosqlite` (local SQLite), run history browser, shareable run IDs, and CSV export |
+| **12. Visualization** | Dual 2D / 3D interactive workbench | 2D HTML5 Canvas contours + Three.js WebGL 3D surfaces, eigenvector ellipses, KDE clouds, and 3D critical-point markers |
+
+## What's New in v3.1
+
+- **Neon PostgreSQL & `.env` fixes:** `Experiment.created_at` uses `TIMESTAMPTZ` (`DateTime(timezone=True)`), `.env` loads automatically on startup, and non-finite floats (`NaN`/`Inf`) are sanitized before JSON serialization or DB writes.
+- **Hardened SymPy/Torch compiler:** Explicit PyTorch function map across SymPy versions, AST recursion/exponent DoS guards, domain-aware smoke testing, and guarded symbolic simplification.
+- **Numerical & solver upgrades:** Benettin QR renormalization for overflow-free FTLE spectra, corrected Hessian condition number at local maxima, deduplicated HMC potential evaluations, rollback scaling in RK45 and L-BFGS, hyperparameter validation, and full HMC checkpoint restoration.
+- **1D Burgers' PINN + Run History + CSV Export:** Added `burgers` alongside `harmonic` and `regression` in `/api/pinn/slice`, `GET /api/experiments` for browsing saved runs, and one-click CSV telemetry export.
+- **UI & WebGL fixes:** Click-to-place starting points propagate to `/ws/simulate`, clean server-side `{"type":"step"}` stepping, live `fd_error` / `hessian` / `steps_per_frame` toggles, shifted log + linear convergence plots, and Three.js material disposal with 3D critical-point markers.
+- **Leaner Docker image:** CPU-only PyTorch wheels, non-root `appuser`, and a built-in `/api/health` `HEALTHCHECK`.
+
+## Project Structure
+
+```text
+OptiSim_Lab/
+├── backend/
+│   ├── __init__.py
+│   ├── main.py          # FastAPI REST endpoints, WebSocket /ws/simulate, static frontend serving
+│   ├── surfaces.py      # Built-in surfaces + AST-safe SymPy-to-PyTorch compiler
+│   ├── solvers.py       # Optimizers, symplectic/adaptive integrators, MCMC samplers, checkpoints
+│   ├── analysis.py      # Critical points, Hessian curvature, FTLE Lyapunov, basin of attraction
+│   ├── ensembles.py     # Batched particle ensembles, binary frame packing, 2D KDE
+│   ├── pinn_slice.py    # 2D filter-normalized loss slices for harmonic, Burgers', and regression tasks
+│   └── db.py            # SQLModel async persistence (Neon PostgreSQL / local SQLite)
+├── frontend/
+│   └── index.html       # 60 fps 2D Canvas + Three.js WebGL 3D interface + offline JS fallback
+├── tests/
+│   ├── conftest.py
+│   └── test_core.py
+├── Dockerfile
+├── requirements.txt
+├── run.sh
+└── .env.example
+```
+
+## Quick Start (Local Development)
 
 ```bash
-python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
+git clone [https://github.com/jeelpatel212530-cloud/Opti_Sim_updated.git](https://github.com/jeelpatel212530-cloud/Opti_Sim_updated.git)
+cd Opti_Sim_updated
+
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env                                   # optional: put your Neon URL in DATABASE_URL
+
+cp .env.example .env               # Optional: add your Neon PostgreSQL DATABASE_URL
 uvicorn backend.main:app --reload --port 8000
-# open http://localhost:8000
+```
+
+Open `http://127.0.0.1:8000` in your browser. To run the test suite:
+
+```bash
 python -m pytest -q tests
 ```
 
-Without `DATABASE_URL` the lab stores runs in a local `optisim.db` (SQLite). With a Neon URL
-(`postgresql://…?sslmode=require`) `.env` is loaded automatically via `python-dotenv`, using
-`asyncpg`, `JSONB`, and timezone-aware `TIMESTAMPTZ` columns. If the backend is unreachable, the page
-falls back to the offline JS engine (finite differences, SGD / Momentum / Adam / RK4 ball / SGLD).
+## Deployment (Docker & Render)
 
-## What changed in v3.1
+### Run locally with Docker
+```bash
+docker build -t optisim-lab .
+docker run -p 8000:8000 optisim-lab
+```
 
-* **Neon PostgreSQL & `.env` fixes:** `Experiment.created_at` now uses `TIMESTAMPTZ` (`DateTime(timezone=True)`), `.env` loads automatically on startup, and non-finite floats are sanitized before JSON serialization or DB writes.
-* **Hardened SymPy/Torch compiler:** explicit PyTorch function map (works across all SymPy versions), AST recursion/exponent DoS guards, domain-aware smoke testing, and guarded symbolic simplification.
-* **Numerical & solver upgrades:** Benettin QR renormalization for overflow-free FTLE spectra, corrected Hessian condition number at local maxima, deduplicated HMC potential evaluations, rollback scaling in RK45 and L-BFGS, hyperparameter range validation, and full HMC checkpoint restoration.
-* **1D Burgers' PINN + Run History + CSV Export:** added `burgers` alongside `harmonic` and `regression` in `/api/pinn/slice`, `GET /api/experiments` for browsing saved runs, and one-click CSV telemetry export.
-* **UI & WebGL fixes:** click-to-place starting points now propagate to `/ws/simulate`, clean server-side `{"type":"step"}` stepping, live `fd_error`/`hessian`/`steps_per_frame` toggles, shifted log + linear convergence plots for negative potentials, Three.js material disposal + bilinear surface height + 3D critical-point markers.
-* **Leaner Docker image:** installs CPU-only PyTorch wheels, runs as non-root `appuser`, and includes a `/api/health` `HEALTHCHECK`.
+### Deploy on Render
+1. Create a **Web Service** connected to `jeelpatel212530-cloud/Opti_Sim_updated` (`main` branch).
+2. Select **Docker** as the runtime (auto-detects `/Dockerfile` and binds to `${PORT}`).
+3. *(Optional)* Add `DATABASE_URL` in **Environment Variables** for persistent Neon PostgreSQL storage, or leave empty to use SQLite. `CORS_ORIGINS` defaults to `*`.
 
-## API
+## API & WebSocket Reference
 
-* `GET  /api/health`, `GET /api/surfaces`
-* `POST /api/surface/compile` `{formula|surface, domain?, grid}` → base64 Float32 grid, symbolic ∇U, critical points
-* `POST /api/analysis/basin`, `POST /api/analysis/stability`
-* `GET  /api/experiments?limit=25` · `POST /api/experiments` · `GET /api/experiments/{id}` · `GET /api/runs/{id}`
-* `POST /api/pinn/slice` `{task: "harmonic"|"burgers"|"regression", hidden, train_steps, grid, radius, seed}`
-* `WS /ws/simulate` — send `start | step | pause | resume | stop | set | save`.
-  Binary frame = `"OSIM"` + u32 step + u32 n + u32 0, then float32 `[x, y, U, |∇U|] × n` (little-endian).
+### REST Endpoints
+- `GET  /api/health` — Backend status, version, PyTorch version, and active database (`sqlite` or `postgresql`)
+- `GET  /api/surfaces` — Built-in surfaces, algorithms, integrators, default hyperparameters, and PINN tasks
+- `POST /api/surface/compile` — `{formula | surface, domain?, grid, critical_points?}` → base64 Float32 elevation grid, symbolic `∇U`, and classified critical points
+- `POST /api/analysis/basin` — Basin of attraction label grid and discovered minima
+- `POST /api/analysis/stability` — Hessian curvature spectrum, SGD stability bound, and FTLE Lyapunov exponent
+- `POST /api/pinn/slice` — `{task: "harmonic" | "burgers" | "regression", hidden, train_steps, grid, radius, seed}` → 2D loss-landscape projection
+- `GET  /api/experiments?limit=25` · `POST /api/experiments` · `GET /api/experiments/{id}` · `GET /api/runs/{id}` — Multi-seed experiment execution, history, and replay hydration
+
+### WebSocket (`WS /ws/simulate`)
+- **Client messages:** `start` | `step` | `pause` | `resume` | `stop` | `set` | `save`
+- **Server messages:** JSON `info` / `stats` / `saved` / `done` / `error` packets plus little-endian binary trajectory frames:
+  - Header: `"OSIM"` + `u32 step` + `u32 n` + `u32 0`
+  - Payload: `float32 [x, y, U, |∇U|] × n`
