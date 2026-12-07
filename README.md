@@ -1,14 +1,29 @@
-# OptiSim-Lab v3.1
+<div align="center">
+
+# 🔬 OptiSim-Lab v3.1
 
 **Physics-Informed ML & Dynamical-Systems Optimization Workbench**
 
-[[https://img.shields.io/badge/Live%20Site-Google%20Sites-4285F4?style=flat-square]](https://sites.google.com/view/optisim-lab/home)
-[[https://img.shields.io/badge/Live%20App-Render-46E3B7?style=flat-square]](https://opti-sim-updated.onrender.com)
-[[https://img.shields.io/badge/Backend-FastAPI%20%2B%20PyTorch%20%2B%20SymPy-009688?style=flat-square]](https://github.com/jeelpatel212530-cloud/Opti_Sim_updated)
+<p>
+  <a href="https://sites.google.com/view/optisim-lab/home">
+    <img src="https://img.shields.io/badge/Live%20Site-Google%20Sites-4285F4?style=for-the-badge&logo=google&logoColor=white" alt="Live Site">
+  </a>
+  <a href="https://opti-sim-updated.onrender.com">
+    <img src="https://img.shields.io/badge/Live%20App-Render-46E3B7?style=for-the-badge&logo=render&logoColor=black" alt="Live App">
+  </a>
+  <a href="https://github.com/jeelpatel212530-cloud/Opti_Sim_updated">
+    <img src="https://img.shields.io/badge/Backend-FastAPI%20%2B%20PyTorch%20%2B%20SymPy-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="Backend">
+  </a>
+</p>
 
-- **Project Website:** [https://sites.google.com/view/optisim-lab/home](https://sites.google.com/view/optisim-lab/home)
-- **Live Interactive App (Full Screen):** [https://opti-sim-updated.onrender.com](https://opti-sim-updated.onrender.com) *(hosted on Render's free tier—first load may take ~30–60s to wake after 15 minutes of inactivity)*
-- **Repository:** [https://github.com/jeelpatel212530-cloud/Opti_Sim_updated](https://github.com/jeelpatel212530-cloud/Opti_Sim_updated)
+| 🌐 Project Website | 🚀 Live Interactive App (Full Screen) | 📦 Repository |
+| :---: | :---: | :---: |
+| [Open Site](https://sites.google.com/view/optisim-lab/home) | [Launch App](https://opti-sim-updated.onrender.com) | [View Source](https://github.com/jeelpatel212530-cloud/Opti_Sim_updated) |
+
+<sub><i>Hosted on Render's free tier — first load may take ~30–60s to wake after 15 minutes of inactivity.</i></sub>
+
+</div>
+
 
 ## Overview
 
