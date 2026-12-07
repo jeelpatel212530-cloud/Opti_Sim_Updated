@@ -121,6 +121,8 @@ docker run -p 8000:8000 optisim-lab
 <img width="1710" height="1068" alt="Screenshot 2026-12-07 at 10 35 10 AM" src="https://github.com/user-attachments/assets/ba489058-9ce0-476a-97fc-24169d97c637" />
 <img width="1710" height="1068" alt="Screenshot 2026-12-07 at 10 36 19 AM" src="https://github.com/user-attachments/assets/3a606707-725d-4df4-bbf9-e7454ddea8b1" />
 <img width="1710" height="1068" alt="Screenshot 2026-12-07 at 10 41 57 AM" src="https://github.com/user-attachments/assets/535fca9f-a69a-43ac-9f1a-91ccc031d493" />
+<img width="1710" height="1068" alt="Screenshot 2026-12-07 at 10 54 00 AM" src="https://github.com/user-attachments/assets/38b64c65-2caf-4df6-9dbc-1b9fd26bb990" />
+
 
 
 
