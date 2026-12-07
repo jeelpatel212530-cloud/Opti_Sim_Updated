@@ -122,6 +122,21 @@ docker run -p 8000:8000 optisim-lab
 <img width="1710" height="1068" alt="Screenshot 2026-12-07 at 10 41 57 AM" src="https://github.com/user-attachments/assets/535fca9f-a69a-43ac-9f1a-91ccc031d493" />
 <img width="1710" height="1068" alt="Screenshot 2026-12-07 at 10 54 00 AM" src="https://github.com/user-attachments/assets/38b64c65-2caf-4df6-9dbc-1b9fd26bb990" />
 
+## ⚡ Hosting Notes & Disclaimer
+
+[https://img.shields.io/badge/Budget-%240%20Bootstrap-success?style=flat-square]
+[https://img.shields.io/badge/Warning-Simulation%20Only-red?style=flat-square]
+
+> [!NOTE]
+> **Built on an Absolute Bootstrap Budget**
+> OptiSim-Lab is engineered and hosted entirely at zero cost (Render Free Tier + Google Sites).
+> - **Cold starts:** The free server sleeps after 15 minutes of inactivity and may take ~30–60s to wake on the first visit.
+> - **Resource limits:** Running PyTorch autodiff and Hessian surface compilation within 512 MB RAM can occasionally trigger an `Internal Server Error`—refreshing the page or running locally via **Quick Start** unlocks full, unrestricted performance.
+
+> [!CAUTION]
+> **🚨 Simulation-Only Disclaimer**
+> OptiSim-Lab is an interactive **simulation and educational visualization tool only**. All trajectories, curvature spectra, and numerical outputs are intended strictly for learning and exploratory analysis—not for production, financial, or safety-critical use.
+
 
 
 
